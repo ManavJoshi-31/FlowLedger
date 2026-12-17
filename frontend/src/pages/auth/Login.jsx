@@ -3,20 +3,32 @@ import { Link, Navigate, useNavigate } from "react-router-dom";
 import AuthContext from "../../context/AuthContext";
 import "./Login.css";
 
-const DEMO_ACCOUNTS =
-  import.meta.env.VITE_SHOW_DEMO_CREDENTIALS === "true"
-    ? [
-        { role: "Org. Admin", email: import.meta.env.VITE_DEMO_ORG_ADMIN_EMAIL },
-        { role: "Dept. Mgr. (Engg.)", email: import.meta.env.VITE_DEMO_DEPT_MGR_EMAIL },
-        { role: "Finance Mgr.", email: import.meta.env.VITE_DEMO_FINANCE_MGR_EMAIL },
-        { role: "Emp.", email: import.meta.env.VITE_DEMO_EMP_EMAIL },
-      ].filter((account) => Boolean(account.email))
-    : [];
+const IS_DEMO_ENABLED = import.meta.env.VITE_SHOW_DEMO_CREDENTIALS !== "false";
 
-const DEMO_PASSWORD =
-  import.meta.env.VITE_SHOW_DEMO_CREDENTIALS === "true"
-    ? import.meta.env.VITE_DEMO_COMMON_PASSWORD || ""
-    : "";
+const DEMO_ACCOUNTS = IS_DEMO_ENABLED
+  ? [
+      {
+        role: "Org. Admin",
+        email: import.meta.env.VITE_DEMO_ORG_ADMIN_EMAIL || "test.org@gmail.com",
+      },
+      {
+        role: "Dept. Mgr. (Engg.)",
+        email: import.meta.env.VITE_DEMO_DEPT_MGR_EMAIL || "test.mgr@gmail.com",
+      },
+      {
+        role: "Finance Mgr.",
+        email: import.meta.env.VITE_DEMO_FINANCE_MGR_EMAIL || "test.fin@gmail.com",
+      },
+      {
+        role: "Emp.",
+        email: import.meta.env.VITE_DEMO_EMP_EMAIL || "test.emp@gmail.com",
+      },
+    ].filter((account) => Boolean(account.email))
+  : [];
+
+const DEMO_PASSWORD = IS_DEMO_ENABLED
+  ? import.meta.env.VITE_DEMO_COMMON_PASSWORD || "test@1"
+  : "";
 
 export default function Login() {
   const { login, isAuthenticated } = useContext(AuthContext);
