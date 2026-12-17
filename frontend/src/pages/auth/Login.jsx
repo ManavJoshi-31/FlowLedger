@@ -1,7 +1,22 @@
-import { useContext, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import AuthContext from "../../context/AuthContext";
 import "./Login.css";
+
+const DEMO_ACCOUNTS =
+  import.meta.env.VITE_SHOW_DEMO_CREDENTIALS === "true"
+    ? [
+        { role: "Org. Admin", email: import.meta.env.VITE_DEMO_ORG_ADMIN_EMAIL },
+        { role: "Dept. Mgr. (Engg.)", email: import.meta.env.VITE_DEMO_DEPT_MGR_EMAIL },
+        { role: "Finance Mgr.", email: import.meta.env.VITE_DEMO_FINANCE_MGR_EMAIL },
+        { role: "Emp.", email: import.meta.env.VITE_DEMO_EMP_EMAIL },
+      ].filter((account) => Boolean(account.email))
+    : [];
+
+const DEMO_PASSWORD =
+  import.meta.env.VITE_SHOW_DEMO_CREDENTIALS === "true"
+    ? import.meta.env.VITE_DEMO_COMMON_PASSWORD || ""
+    : "";
 
 export default function Login() {
   const { login, isAuthenticated } = useContext(AuthContext);
@@ -10,8 +25,42 @@ export default function Login() {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [showDemoPopover, setShowDemoPopover] = useState(false);
+  const demoContainerRef = useRef(null);
 
   const navigate = useNavigate();
+
+  useEffect(() => {
+    if (!showDemoPopover) return;
+
+    const handleClickOutside = (event) => {
+      if (demoContainerRef.current && !demoContainerRef.current.contains(event.target)) {
+        setShowDemoPopover(false);
+      }
+    };
+
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") {
+        setShowDemoPopover(false);
+      }
+    };
+
+    document.addEventListener("mousedown", handleClickOutside);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [showDemoPopover]);
+
+  const handleSelectDemoAccount = (demoEmail) => {
+    setEmail(demoEmail);
+    if (DEMO_PASSWORD) {
+      setPassword(DEMO_PASSWORD);
+    }
+    setError("");
+    setShowDemoPopover(false);
+  };
 
   const handleSubmit = async (event) => {
     event.preventDefault();
@@ -186,6 +235,64 @@ export default function Login() {
           </div>
         </div>
       </div>
+
+      {DEMO_ACCOUNTS.length > 0 && (
+        <div className="demo-cred-anchor" ref={demoContainerRef}>
+          {showDemoPopover && (
+            <div
+              className="demo-cred-popover"
+              role="dialog"
+              aria-label="Demo Credentials"
+            >
+              <div className="demo-cred-header">
+                <span className="demo-cred-title">🧪 Demo Credentials</span>
+                <button
+                  type="button"
+                  className="demo-cred-close"
+                  onClick={() => setShowDemoPopover(false)}
+                  aria-label="Close demo credentials"
+                >
+                  ×
+                </button>
+              </div>
+
+              <div className="demo-cred-list">
+                {DEMO_ACCOUNTS.map((account) => (
+                  <button
+                    key={account.email}
+                    type="button"
+                    className="demo-cred-item"
+                    onClick={() => handleSelectDemoAccount(account.email)}
+                    title="Click to autofill credentials"
+                  >
+                    <span className="demo-cred-role">{account.role}</span>
+                    <span className="demo-cred-sep" aria-hidden="true">—</span>
+                    <span className="demo-cred-email">{account.email}</span>
+                  </button>
+                ))}
+              </div>
+
+              {DEMO_PASSWORD && (
+                <div className="demo-cred-footer">
+                  <span>Common password:</span>
+                  <code className="demo-cred-pass">{DEMO_PASSWORD}</code>
+                </div>
+              )}
+            </div>
+          )}
+
+          <button
+            type="button"
+            className={`demo-cred-ball ${showDemoPopover ? "is-open" : ""}`}
+            onClick={() => setShowDemoPopover((prev) => !prev)}
+            aria-expanded={showDemoPopover}
+            aria-label="Toggle demo credentials"
+            title="Demo Credentials"
+          >
+            <span aria-hidden="true">🧪</span>
+          </button>
+        </div>
+      )}
     </div>
   );
 }
